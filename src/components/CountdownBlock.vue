@@ -70,26 +70,46 @@ import { useSpeech } from "../composables/useSpeech";
 
 const props = defineProps({
   blockType: {
-    type: String, // 'cube' | 'water'
+    type: String, // 'cube' | 'water' | 'domain'
     required: true,
   },
 });
 
 const store = useTimerStore();
 const { speak } = useSpeech();
-const timer = computed(() =>
-  props.blockType === "cube" ? store.cubeTimer : store.waterTimer,
-);
-
-const duration = computed(() => store.WATER_DURATION);
-
-// ── Overlay ──────────────────────────────────────────────
-const overlayText = computed(() => {
-  if (props.blockType === "water") {
-    return "魔方結束";
-  }
-  return "黑水結束";
-});
+const blocks = {
+  cube: {
+    timer: store.cubeTimer,
+    duration: store.CUBE_HAND_DURATION,
+    label: "黑水結束",
+    warning: "注意魔方",
+    speech: "注意機制魔方",
+    start: store.startCube,
+    reset: store.earlyResetCube,
+  },
+  water: {
+    timer: store.waterTimer,
+    duration: store.WATER_DURATION,
+    label: "魔方結束",
+    warning: "注意黑水",
+    speech: "小心黑水",
+    start: store.startWater,
+    reset: store.earlyResetWater,
+  },
+  domain: {
+    timer: store.domainTimer,
+    duration: store.DOMAIN_DURATION,
+    label: "鍋蓋結束",
+    warning: "場地CD即將結束",
+    speech: "場地CD即將結束",
+    start: store.startDomain,
+    reset: store.resetDomain,
+  },
+};
+const block = computed(() => blocks[props.blockType]);
+const timer = computed(() => block.value.timer);
+const duration = computed(() => block.value.duration);
+const overlayText = computed(() => block.value.label);
 
 // Overlay only shows before start; done state shows warning content instead
 const showOverlay = computed(() => !timer.value.hasStarted);
@@ -112,13 +132,11 @@ const isWarning = computed(
   () =>
     (timer.value.isRunning && timer.value.current <= 5) || timer.value.isDone,
 );
-const warnText = computed(() =>
-  props.blockType === "cube" ? "注意魔方" : "注意黑水",
-);
+const warnText = computed(() => block.value.warning);
 
 watch(isWarning, (val) => {
   if (!val) return;
-  speak(props.blockType === "cube" ? "注意機制魔方" : "小心黑水");
+  speak(block.value.speech);
 });
 
 // ── Click handler ─────────────────────────────────────────
@@ -131,14 +149,12 @@ function handleClick() {
   }
 
   if (!timer.value.hasStarted) {
-    if (props.blockType === "cube") store.startCube();
-    else store.startWater();
+    block.value.start();
   }
 }
 
 function doReset() {
-  if (props.blockType === "cube") store.earlyResetCube();
-  else store.earlyResetWater();
+  block.value.reset();
   snapBack();
 }
 
@@ -236,6 +252,25 @@ function handleSwipeReset() {
 <style lang="scss" scoped>
 @use "sass:color";
 @use "../styles/variables" as *;
+
+$domain-yellow: #ffda58;
+.countdown-block.domain.running,
+.countdown-block.domain.warning {
+  border-color: $domain-yellow;
+}
+.overlay.domain .overlay-text,
+.warn-text.domain {
+  color: $domain-yellow;
+}
+.progress-fill.domain {
+  background: $domain-yellow;
+}
+.warn-overlay.domain {
+  background: rgba($domain-yellow, 0.16);
+}
+.reset-panel.domain {
+  background: #806600;
+}
 
 .block-wrapper {
   position: relative;

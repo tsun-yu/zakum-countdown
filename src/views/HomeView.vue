@@ -8,7 +8,11 @@
         <CubeAutoBlock />
       </div>
 
-      <!-- cube (40s click): body1/2/3 -->
+      <div class="slot-domain">
+        <CountdownBlock block-type="domain" />
+      </div>
+
+      <!-- cube: body1/2/3 -->
       <div v-if="showCube" class="slot-cube">
         <CountdownBlock block-type="cube" />
       </div>
@@ -91,6 +95,7 @@ onUnmounted(() =>
   flex: 1;
 
   .slot-cube-auto,
+  .slot-domain,
   .slot-cube,
   .slot-water {
     flex: 1;
@@ -124,36 +129,41 @@ onUnmounted(() =>
     gap: 8px;
     flex: 1;
 
-    // hand: cube-auto fills middle
+    // hand: cube-auto and domain share the middle row
     &:has(.slot-cube-auto):not(:has(.slot-cube)) {
       grid-template-areas:
         "tabs      tabs"
-        "cube-auto cube-auto"
+        "cauto     domain"
         "reset     reset";
       grid-template-columns: 1fr 1fr;
       grid-template-rows: auto 1fr auto;
     }
 
     // body1: cube-auto + cube + water
-    &:has(.slot-cube-auto):has(.slot-cube) {
+    &:has(.slot-cube-auto:not([style*="display: none"])):has(.slot-cube) {
       grid-template-areas:
         "tabs  tabs tabs"
-        "cauto cube water"
+        "cauto domain water"
+        "cauto cube   water"
         "reset reset reset";
       grid-template-columns: 1fr 1fr 1fr;
-      grid-template-rows: auto 1fr auto;
+      grid-template-rows: auto 1fr 1fr auto;
     }
 
     // body2/3: cube + water
-    &:not(:has(.slot-cube-auto)):has(.slot-cube) {
+    &:has(.slot-cube-auto[style*="display: none"]):has(.slot-cube) {
       grid-template-areas:
         "tabs  tabs"
-        "cube  water"
+        "domain water"
+        "cube   water"
         "reset reset";
       grid-template-columns: 1fr 1fr;
-      grid-template-rows: auto 1fr auto;
+      grid-template-rows: auto 1fr 1fr auto;
     }
 
+    .slot-domain {
+      grid-area: domain;
+    }
     .slot-tabs {
       grid-area: tabs;
     }

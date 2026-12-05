@@ -4,6 +4,7 @@ import { ref, reactive, computed } from "vue";
 const CUBE_AUTO_DURATION = 150; // 2m30s
 const CUBE_HAND_DURATION = 37;
 const WATER_DURATION = 37;
+const DOMAIN_DURATION = 30;
 
 function makeSubTimer() {
   return reactive({
@@ -26,6 +27,36 @@ export const useTimerStore = defineStore("timer", () => {
   });
   const cubeTimer = makeSubTimer();
   const waterTimer = makeSubTimer();
+  const domainTimer = makeSubTimer();
+  let domainIntervalId = null;
+  let domainResetTimeoutId = null;
+
+  function resetDomain() {
+    clearInterval(domainIntervalId);
+    clearTimeout(domainResetTimeoutId);
+    Object.assign(domainTimer, {
+      current: 0,
+      isRunning: false,
+      hasStarted: false,
+      isDone: false,
+    });
+  }
+
+  function startDomain() {
+    resetDomain();
+    Object.assign(domainTimer, {
+      current: DOMAIN_DURATION,
+      isRunning: true,
+      hasStarted: true,
+    });
+    domainIntervalId = setInterval(() => {
+      if (--domainTimer.current > 0) return;
+      clearInterval(domainIntervalId);
+      domainTimer.isRunning = false;
+      domainTimer.isDone = true;
+      domainResetTimeoutId = setTimeout(resetDomain, 10000);
+    }, 1000);
+  }
 
   // Interval/timeout IDs (not reactive — never displayed)
   let cubeAutoIntervalId = null;
@@ -38,7 +69,10 @@ export const useTimerStore = defineStore("timer", () => {
   // ─── Computed ────────────────────────────────────────────
   const anyRunning = computed(
     () =>
-      cubeAutoTimer.isRunning || cubeTimer.isRunning || waterTimer.isRunning,
+      cubeAutoTimer.isRunning ||
+      cubeTimer.isRunning ||
+      waterTimer.isRunning ||
+      domainTimer.isRunning,
   );
 
   const cubeDuration = computed(() => CUBE_HAND_DURATION);
@@ -191,6 +225,7 @@ export const useTimerStore = defineStore("timer", () => {
 
   // ─── Reset all ────────────────────────────────────────────
   function resetAll() {
+    resetDomain();
     resetCubeAutoState();
     resetCubeState();
     resetWaterState();
@@ -198,6 +233,10 @@ export const useTimerStore = defineStore("timer", () => {
   }
 
   return {
+    domainTimer,
+    startDomain,
+    resetDomain,
+    DOMAIN_DURATION,
     currentMode,
     cubeAutoTimer,
     cubeTimer,
